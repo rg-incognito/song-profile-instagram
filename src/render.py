@@ -76,9 +76,10 @@ MIN_SEG, MAX_SEG = 1.8, 6.0
 CAMERA_KEY_DELAY = 0.10               # reference camera turns ~0.1 s after the next line starts fading in
 
 # ---- post-processing: film grain + bloom glow ----
-GRAIN_STRENGTH = float(os.environ.get("RENDER_GRAIN", "9"))   # gaussian noise stddev; 0 = off
-BLOOM_ALPHA    = float(os.environ.get("RENDER_BLOOM", "0.28")) # bloom mix strength; 0 = off
-BLOOM_THRESH   = 145   # only pixels brighter than this contribute to bloom highlights
+GRAIN_STRENGTH  = float(os.environ.get("RENDER_GRAIN", "9"))   # gaussian noise stddev; 0 = off
+BLOOM_ALPHA     = float(os.environ.get("RENDER_BLOOM", "0.28")) # bloom mix strength; 0 = off
+BLOOM_THRESH    = 145   # only pixels brighter than this contribute to bloom highlights
+CROSSFADE       = float(os.environ.get("RENDER_CROSSFADE", "1.0"))  # seconds for scene transitions
 
 
 # ----------------------------------------------------------------------------------------------- text
@@ -380,10 +381,206 @@ def _encoder_args(encoder: str, crf: int, preset: str) -> list[str]:
             "-maxrate", "11M", "-bufsize", "22M"]
 
 
+def _render_multi(image_paths, scene_cuts, segment, out_path, fps=60, crf=16, preset="faster",
+                  size=(OUT_W, OUT_H), verbose=True, encoder=None, interp="linear", max_frames=None):
+    """Render a multi-scene reel: N images with smooth crossfades at scene_cuts (seconds).
+
+    scene_cuts: list of crossfade midpoints, len == len(image_paths) - 1
+    Each image gets its own Ken Burns camera move; they crossfade over CROSSFADE seconds.
+    """
+    t_start = time.time()
+    if isinstance(segment, (str, Path)):
+        segment = json.loads(Path(segment).read_text(encoding="utf-8"))
+    out_w, out_h = size
+    scale = out_w / 1440.0
+    duration = float(segment.get("duration") or 30.0)
+    n_frames = int(round(duration * fps))
+    if max_frames:
+        n_frames = min(n_frames, max_frames)
+        duration = n_frames / fps
+
+    n = len(image_paths)
+    cuts = sorted(float(c) for c in (scene_cuts or []))
+    cuts = [c for c in cuts if 0 < c < duration]
+    # scene_starts[i] = when scene i begins
+    scene_starts = [0.0] + cuts
+    scene_ends = cuts + [duration]
+
+    # Load all covers
+    covers, srcs = [], []
+    for p in image_paths:
+        p = str(p)
+        if not Path(p).exists() and (ROOT / p).exists():
+            p = str(ROOT / p)
+        covers.append(load_cover(p, out_w, out_h))
+        srcs.append(prepare_source(covers[-1]))
+
+    # Compute independent camera path for each scene over its own duration
+    all_lines = sorted(segment.get("lines", []), key=lambda l: float(l["start"]))
+    scene_cams = []
+    for s_idx, (s_start, s_end) in enumerate(zip(scene_starts, scene_ends)):
+        s_dur = max(0.1, s_end - s_start)
+        sub_lines = [
+            {**l, "start": float(l["start"]) - s_start, "end": float(l["end"]) - s_start}
+            for l in all_lines
+            if s_start <= float(l["start"]) < s_end
+        ]
+        sub_seg = {**segment, "lines": sub_lines, "duration": s_dur}
+        n_frames_i = int(round(s_dur * fps))
+        S_i, CX_i, CY_i, _ = camera_path(sub_seg, s_dur, fps, out_w, out_h)
+        # Ensure exact length (camera_path may be off by 1 due to rounding)
+        def _pad(arr, length):
+            if len(arr) >= length:
+                return arr[:length]
+            return np.concatenate([arr, np.full(length - len(arr), arr[-1])])
+        scene_cams.append((_pad(S_i, n_frames_i), _pad(CX_i, n_frames_i), _pad(CY_i, n_frames_i)))
+
+    # Pre-render text layers (same logic as single-image render)
+    layers = []
+    for st, en, text in _line_windows(segment, duration):
+        rgba, base_off = render_text_block(text, scale=scale)
+        a = np.asarray(rgba).astype(np.float32)
+        x0 = int(round(out_w * TEXT_CENTER_X - rgba.width / 2))
+        y0 = int(round(TEXT_BASELINE_Y * scale - base_off))
+        x0 = max(0, min(out_w - rgba.width, x0))
+        layers.append(dict(st=st, en=en, text=text, x0=x0, y0=y0,
+                           rgb=a[..., :3], alpha=a[..., 3:4] / 255.0))
+
+    # Lyric placement: use first scene's cover and camera
+    if layers and segment.get("text_y") is None and os.environ.get("LYRIC_PLACEMENT", "auto") != "off":
+        import placement
+        box_w = max(L["rgb"].shape[1] for L in layers)
+        box_h = max(L["rgb"].shape[0] for L in layers)
+        bx0 = min(L["x0"] for L in layers)
+        zone = placement.gemini_zone(image_paths[0])
+        yc, rep = placement.choose_text_y(covers[0], scene_cams[0][0], scene_cams[0][1],
+                                           scene_cams[0][2], box_w, box_h, bx0, zone)
+        segment["text_y"] = yc
+        try:
+            Path(out_path).with_suffix(".placement.json").write_text(json.dumps(rep, indent=2), encoding="utf-8")
+        except Exception:
+            pass
+    if layers and segment.get("text_y") is not None:
+        yc = float(segment["text_y"])
+        for L in layers:
+            h = L["rgb"].shape[0]
+            L["y0"] = int(round(min(out_h - h, max(0, yc - h / 2))))
+        if verbose:
+            print(f"[render] lyric box centre y={yc:.0f}", flush=True)
+
+    out_path = Path(out_path)
+    out_path.parent.mkdir(parents=True, exist_ok=True)
+    audio = segment.get("audio_path")
+    if audio and not Path(audio).exists() and (ROOT / audio).exists():
+        audio = str(ROOT / audio)
+    if not audio or not Path(audio).exists():
+        print(f"[render] WARNING: audio not found ({audio!r}) -> silent video", flush=True)
+    encoder = (encoder or os.environ.get("RENDER_ENCODER") or "x264").lower()
+    preset = os.environ.get("RENDER_PRESET", preset)
+    cmd = ["ffmpeg", "-y", "-v", "error", "-f", "rawvideo", "-pix_fmt", "rgb24",
+           "-s", f"{out_w}x{out_h}", "-r", str(fps), "-i", "-"]
+    if audio and Path(audio).exists():
+        cmd += ["-i", str(audio)]
+    cmd += ["-map", "0:v:0"]
+    if audio and Path(audio).exists():
+        cmd += ["-map", "1:a:0", "-c:a", "aac", "-b:a", "192k", "-ar", "44100",
+                "-af", f"apad,atrim=0:{duration:.3f}"]
+    cmd += ["-vf", "scale=out_color_matrix=bt709:out_range=tv:flags=accurate_rnd+full_chroma_int,format=yuv420p",
+            *_encoder_args(encoder, crf, preset),
+            "-pix_fmt", "yuv420p", "-colorspace", "bt709", "-color_primaries", "bt709", "-color_trc", "bt709",
+            "-color_range", "tv", "-r", str(fps), "-t", f"{duration:.3f}", "-movflags", "+faststart",
+            str(out_path)]
+
+    grain_rng = np.random.default_rng()
+
+    def _get_frame(s_idx, t_local):
+        S_i, CX_i, CY_i = scene_cams[s_idx]
+        fi = max(0, min(int(t_local * fps), len(S_i) - 1))
+        return warp(srcs[s_idx], S_i[fi], CX_i[fi], CY_i[fi], out_w, out_h, cubic=(interp == "cubic"))
+
+    def make_frame(i):
+        t = i / fps
+        # Determine current scene
+        s_idx = 0
+        for s in range(n - 1):
+            if t >= cuts[s]:
+                s_idx = s + 1
+        t_local = t - scene_starts[s_idx]
+        frame = _get_frame(s_idx, t_local)
+
+        # Crossfade: blend outgoing (s_idx-1) → incoming (s_idx) over CROSSFADE seconds centred at cuts[s_idx-1]
+        if s_idx > 0:
+            cut = cuts[s_idx - 1]
+            half = CROSSFADE / 2
+            if t < cut + half:  # still in the crossfade window
+                blend = (t - (cut - half)) / CROSSFADE
+                blend = max(0.0, min(1.0, blend))
+                blend = blend * blend * (3.0 - 2.0 * blend)  # smoothstep
+                t_prev = t - scene_starts[s_idx - 1]
+                frame_prev = _get_frame(s_idx - 1, t_prev)
+                frame = (frame_prev.astype(np.float32) * (1.0 - blend) +
+                         frame.astype(np.float32) * blend + 0.5).astype(np.uint8)
+
+        frame = _bloom(frame, BLOOM_ALPHA, BLOOM_THRESH)
+        for L in layers:
+            if L["st"] <= t < L["en"]:
+                op = min(1.0, (t - L["st"]) / FADE_IN) ** FADE_GAMMA
+                if op <= 0:
+                    continue
+                h, w = L["alpha"].shape[:2]
+                y0, x0 = L["y0"], L["x0"]
+                roi = frame[y0:y0 + h, x0:x0 + w].astype(np.float32)
+                al = L["alpha"] * op
+                frame[y0:y0 + h, x0:x0 + w] = (roi * (1 - al) + L["rgb"] * al + 0.5).astype(np.uint8)
+        frame = _grain(frame, GRAIN_STRENGTH, grain_rng)
+        return frame.tobytes()
+
+    proc = subprocess.Popen(cmd, stdin=subprocess.PIPE)
+    from collections import deque
+    from concurrent.futures import ThreadPoolExecutor
+    try:
+        with ThreadPoolExecutor(max_workers=3) as ex:
+            q = deque()
+            nxt = 0
+            for i in range(n_frames):
+                while nxt < n_frames and len(q) < 6:
+                    q.append(ex.submit(make_frame, nxt)); nxt += 1
+                proc.stdin.write(q.popleft().result())
+                if verbose and i % (fps * 5) == 0:
+                    print(f"[render] frame {i}/{n_frames}  {time.time() - t_start:.1f}s", flush=True)
+        proc.stdin.close()
+    except BrokenPipeError:
+        pass
+    rc = proc.wait()
+    if rc != 0:
+        raise RuntimeError(f"ffmpeg failed with code {rc}")
+    if verbose:
+        el = time.time() - t_start
+        print(f"[render] done {out_path} ({n_frames} frames in {el:.1f}s, {n_frames / el:.1f} fps); "
+              f"{n} scenes, cuts={[round(c, 2) for c in cuts]}", flush=True)
+    return str(out_path)
+
+
 def render_video(image_path, segment, out_path, fps: int = 60, crf: int = 16, preset: str = "faster",
                  size=(OUT_W, OUT_H), verbose: bool = True, encoder: str | None = None,
                  interp: str = "linear", max_frames: int | None = None):
-    """Render the reel. encoder: 'x264' (default, env RENDER_ENCODER overrides) or 'amf' (AMD GPU)."""
+    """Render the reel. encoder: 'x264' (default, env RENDER_ENCODER overrides) or 'amf' (AMD GPU).
+
+    image_path may be a list of paths for multi-scene reels; in that case the segment dict must
+    contain 'scene_cuts' (list of crossfade-midpoint seconds, len == len(image_path) - 1).
+    """
+    # Multi-scene dispatch: list of images → crossfade render
+    if isinstance(image_path, (list, tuple)) and len(image_path) > 1:
+        seg = segment
+        if isinstance(seg, (str, Path)):
+            seg = json.loads(Path(seg).read_text(encoding="utf-8"))
+        cuts = seg.get('scene_cuts', [])
+        return _render_multi(image_path, cuts, seg, out_path, fps, crf, preset, size, verbose,
+                             encoder, interp, max_frames)
+    # Single image: unwrap list of one
+    if isinstance(image_path, (list, tuple)):
+        image_path = image_path[0]
+
     encoder = (encoder or os.environ.get("RENDER_ENCODER") or "x264").lower()
     preset = os.environ.get("RENDER_PRESET", preset)
     t_start = time.time()

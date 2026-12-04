@@ -1729,5 +1729,213 @@
     "yt_video_id": "fpBcrOx2Bf0",
     "ig_url": "https://www.instagram.com/p/DgFpGj6MUnO/",
     "posted_at": "2026-11-23T20:26:04"
+  },
+  {
+    "run_id": "20261124-181116-rim-jhim-rim-jhim",
+    "song": {
+      "title": "Rim Jhim Rim Jhim",
+      "artist": "Kumar Sanu, Kavita Krishnamurthy",
+      "film": "1942: A Love Story",
+      "year": 1994,
+      "mood": "cozy monsoon warmth and quiet romance",
+      "youtube_query": "Rim Jhim Rim Jhim 1942 A Love Story Kumar Sanu Kavita Krishnamurthy official audio",
+      "moment": "rain-watch",
+      "source": "bollywood",
+      "composer": "R. D. Burman"
+    },
+    "created": "2026-11-24T18:38:04",
+    "video": "output/20261124-181116-rim-jhim-rim-jhim.mp4",
+    "qa_ok": true,
+    "posted": true,
+    "yt_video_id": "ZEsFUaKMNGM",
+    "ig_url": "https://www.instagram.com/p/DgIB0Lhs_8Y/",
+    "posted_at": "2026-11-24T18:41:35"
+  },
+  {
+    "run_id": "20261125-180251-sawar-loon",
+    "song": {
+      "title": "Sawar Loon",
+      "artist": "Monali Thakur",
+      "film": "Lootera",
+      "year": 2013,
+      "mood": "soft, intimate, tender romantic warmth",
+      "youtube_query": "Sawar Loon Lootera Monali Thakur Amit Trivedi official audio",
+      "moment": "backhug",
+      "source": "bollywood",
+      "composer": "Amit Trivedi"
+    },
+    "created": "2026-11-25T18:28:54",
+    "video": "output/20261125-180251-sawar-loon.mp4",
+    "qa_ok": true,
+    "posted": true,
+    "yt_video_id": "E-ribkTJFtk",
+    "ig_url": "https://www.instagram.com/p/DgKlj_YM5jv/",
+    "posted_at": "2026-11-25T18:31:16"
+  },
+  {
+    "run_id": "20261126-180327-awaara",
+    "song": {
+      "title": "Awaara",
+      "artist": "Salman Elahi",
+      "film": null,
+      "year": 2020,
+      "mood": "Breezy travel, quiet closeness, tender",
+      "youtube_query": "Awaara Salman Elahi official audio",
+      "moment": "sleep-shoulder",
+      "source": "indie",
+      "composer": "Salman Elahi"
+    },
+    "created": "2026-11-26T18:29:13",
+    "video": "output/20261126-180327-awaara.mp4",
+    "qa_ok": true,
+    "posted": true,
+    "yt_video_id": "KSSolHVMkxE",
+    "ig_url": "https://www.instagram.com/p/DgNKYuXs_G-/",
+    "posted_at": "2026-11-26T18:31:29"
+  },
+  {
+    "run_id": "20261127-180539-tum-jab-paas",
+    "song": {
+      "title": "Tum Jab Paas",
+      "artist": "Prateek Kuhad",
+      "film": null,
+      "year": 2017,
+      "mood": "soft acoustic serenade, intimate, tender",
+      "youtube_query": "Tum Jab Paas Prateek Kuhad official audio",
+      "moment": "guitar",
+      "source": "indie",
+      "composer": "Prateek Kuhad"
+    },
+    "created": "2026-11-27T18:43:07",
+    "video": "output/20261127-180539-tum-jab-paas.mp4",
+    "qa_ok": true,
+    "posted": true,
+    "yt_video_id": "VMWM3sW5Jqw",
+    "ig_url": "https://www.instagram.com/p/DgPwzWXsv4G/",
+    "posted_at": "2026-11-27T18:46:26"
+  },
+  {
+    "run_id": "20261128-181123-din-dhalay",
+    "song": {
+      "title": "Din Dhalay",
+      "artist": "Bayaan",
+      "film": null,
+      "year": 2018,
+      "mood": "tender, peaceful, warm afternoon intimacy",
+      "youtube_query": "Din Dhalay Bayaan official audio",
+      "moment": "lap-her",
+      "source": "indie",
+      "composer": "Bayaan"
+    },
+    "created": "2026-11-28T18:36:39",
+    "video": "output/20261128-181123-din-dhalay.mp4",
+    "qa_ok": true,
+    "posted": true,
+    "yt_video_id": "8poO5MkLjYo",
+    "ig_url": "https://www.instagram.com/p/DgSU_LrMrFd/",
+    "posted_at": "2026-11-28T18:41:01"
+  },
+  {
+    "run_id": "20261129-181228-rab-raakha",
+    "song": {
+      "title": "Rab Raakha",
+      "artist": "The Yellow Diary",
+      "film": null,
+      "year": 2019,
+      "mood": "devotional, tender, intimate indie warmth",
+      "youtube_query": "Rab Raakha The Yellow Diary official audio",
+      "moment": "payal",
+      "source": "indie",
+      "composer": "The Yellow Diary"
+    },
+    "created": "2026-11-29T19:09:02",
+    "video": "output/20261129-181228-rab-raakha.mp4",
+    "qa_ok": true,
+    "posted": true,
+    "yt_video_id": "V4X6DP7XoQo",
+    "ig_url": "https://www.instagram.com/p/DgU94absYCG/",
+    "posted_at": "2026-11-29T19:18:16"
+  },
+  {
+    "run_id": "20261130-181154-rasiya",
+    "song": {
+      "title": "Rasiya",
+      "artist": "Tushar Joshi, Shreya Ghoshal",
+      "film": "Brahmastra",
+      "year": 2022,
+      "mood": "Tender, devoted, intimate, soft romance",
+      "youtube_query": "Rasiya Brahmastra Tushar Joshi Shreya Ghoshal Pritam official audio",
+      "moment": "forehead-kiss",
+      "source": "bollywood",
+      "composer": "Pritam"
+    },
+    "created": "2026-11-30T18:37:05",
+    "video": "output/20261130-181154-rasiya.mp4",
+    "qa_ok": true,
+    "posted": true,
+    "yt_video_id": "aP2uxPe-B1E",
+    "ig_url": "https://www.instagram.com/p/DgXfZaCsSsx/",
+    "posted_at": "2026-11-30T18:47:21"
+  },
+  {
+    "run_id": "20261201-180851-apna-bana-le",
+    "song": {
+      "title": "Apna Bana Le",
+      "artist": "Arijit Singh, Sachin-Jigar",
+      "film": "Bhediya",
+      "year": 2022,
+      "mood": "tender devotional intimacy and sukoon",
+      "youtube_query": "Apna Bana Le Bhediya Arijit Singh Sachin-Jigar official audio",
+      "moment": "bindi",
+      "source": "bollywood",
+      "composer": "Sachin-Jigar"
+    },
+    "created": "2026-12-01T18:57:29",
+    "video": "output/20261201-180851-apna-bana-le.mp4",
+    "qa_ok": true,
+    "posted": true,
+    "yt_video_id": "PXCrJgEa-_Y",
+    "ig_url": "https://www.instagram.com/p/DgaFmThsiYr/",
+    "posted_at": "2026-12-01T18:59:52"
+  },
+  {
+    "run_id": "20261202-182345-naino-wale-ne",
+    "song": {
+      "title": "Naino Wale Ne",
+      "artist": "Neeti Mohan",
+      "film": "Padmaavat",
+      "year": 2018,
+      "mood": "Traditional, delicate, playful, emotionally intimate",
+      "youtube_query": "Naino Wale Ne Padmaavat Neeti Mohan official audio",
+      "moment": "mehendi-name",
+      "source": "bollywood",
+      "composer": "Sanjay Leela Bhansali"
+    },
+    "created": "2026-12-02T18:41:32",
+    "video": "output/20261202-182345-naino-wale-ne.mp4",
+    "qa_ok": true,
+    "posted": true,
+    "yt_video_id": "YPvqZ9pWTxU",
+    "ig_url": "https://www.instagram.com/p/Dgcoj60sdni/",
+    "posted_at": "2026-12-02T18:43:45"
+  },
+  {
+    "run_id": "20261204-014021-kabira",
+    "song": {
+      "title": "Kabira",
+      "artist": "Tochi Raina, Rekha Bhardwaj",
+      "film": "Yeh Jawaani Hai Deewani",
+      "year": 2013,
+      "mood": "bittersweet, soulful, reflective, nostalgic",
+      "youtube_query": "Kabira Yeh Jawaani Hai Deewani Tochi Raina Rekha Bhardwaj Pritam official audio",
+      "moment": "photo",
+      "source": "bollywood",
+      "composer": "Pritam",
+      "movie_key": "yjhd"
+    },
+    "created": "2026-12-04T02:20:58",
+    "video": "output/20261204-014021-kabira.mp4",
+    "qa_ok": false,
+    "posted": false
   }
 ]

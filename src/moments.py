@@ -23,39 +23,38 @@ MOMENTS = [
     dict(key='morning-chai', name='Morning chai together', aliases=['chai', 'subah-chai'],
          tier='tender',
          mood='warm, candid morning intimacy; cozy soft songs',
-         scene='She wears an oversized pastel lavender tee that slips off one shoulder, loose cotton shorts. '
-               'He wears a plain grey tee. Both sit cross-legged on a bed, two clay chai mugs between them; '
-               'she leans her cheek on his shoulder, both eyes half-closed; warm morning light through thin '
-               'curtains.',
+         scene='She wears a soft cotton kurti in dusty rose, hair loosely braided. He wears a plain white '
+               'kurta. Both sit cross-legged on a bed, two clay chai mugs between them; she leans her cheek '
+               'on his shoulder, both eyes half-closed; warm morning light through thin curtains.',
          framing=MID),
     dict(key='earphones', name='Sharing one pair of earphones', aliases=['earphones', 'gaana'],
          tier='tender',
          mood='shared world, quietly close; acoustic indie songs',
-         scene='He wears a white linen shirt with the sleeves pushed up. She wears a soft olive tee. They '
-               'sit side by side on the floor, one earbud each; a phone on the floor between them; she '
-               'leans her head on his shoulder, eyes closed; a small smile on both their faces.',
+         scene='He wears a simple white kurta, sleeves folded up. She wears a soft kurti in sage green. '
+               'They sit side by side on the floor, one earbud each; a phone on the floor between them; '
+               'she leans her head on his shoulder, eyes closed; a small smile on both their faces.',
          framing=MID),
     dict(key='backhug', name='She hugs him from behind', aliases=['backhug', 'peechhe-se'],
          tier='tender',
          mood='playful warmth, missing him; affectionate indie songs',
-         scene='He stands near a window in a loose blue button-down, sleeves rolled up, looking out. She '
-               'wears a cream cropped tee and high-waisted jeans. She slips her arms around him from behind, '
-               'cheek pressed into his back; he covers her hands with one of his; warm afternoon light.',
+         scene='He stands near a window in a plain white kurta, looking out. She wears a soft kurti in '
+               'dusty yellow with a thin dupatta. She slips her arms around him from behind, cheek pressed '
+               'into his back; he covers her hands with one of his; warm afternoon light.',
          framing=MID),
     dict(key='rain-watch', name='Watching rain from a window', aliases=['rain', 'baarish-dekhna'],
          tier='tender',
          mood='cozy, monsoon warmth, two people in their own world; baarish romantic songs',
-         scene='They stand together at a wide window watching steady rain; she wears an oversized knit '
-               'sweater and leggings, he wears a loose grey tee and track trousers. His arm is around her '
-               'shoulders; she leans into him, one hand on the glass; rain streaks the pane; a steaming '
-               'mug on the sill.',
+         scene='They stand together at a wide window watching steady rain; she wears a soft kurti in '
+               'muted teal with a dupatta draped over her shoulders, he wears a loose grey kurta. His arm '
+               'is around her shoulders; she leans into him, one hand on the glass; rain streaks the pane; '
+               'a steaming mug on the sill.',
          framing=MID),
     dict(key='reading', name='Reading together on a lazy afternoon', aliases=['reading', 'kitaab'],
          tier='tender',
          mood='peaceful companionship, unhurried; quiet acoustic songs',
-         scene='She lies across a sofa, feet in his lap, reading a paperback; she wears soft floral '
-               'pyjamas. He sits at the other end in a plain tee, one hand resting on her ankle, '
-               'his own book open but forgotten; afternoon light pools across both of them.',
+         scene='She lies across a sofa, feet in his lap, reading a paperback; she wears a soft cotton '
+               'kurti in pale mint. He sits at the other end in a plain white kurta, one hand resting '
+               'on her ankle, his own book open but forgotten; afternoon light pools across both of them.',
          framing=MID),
     dict(key='shy-blush', name='She blushes, he notices', aliases=['blush', 'sharmana'],
          tier='tender',
@@ -84,8 +83,8 @@ MOMENTS = [
          tier='tender',
          mood='breezy, free-spirited, innocent love; cheerful acoustic songs',
          scene='She sits on the crossbar of his bicycle, bare feet dangling. She wears a floral '
-               'midi dress in dusty pink; he wears a sky-blue tee and chinos. He pedals slowly, '
-               'face close to hers; both laughing; sunlit road, trees dappling light.',
+               'anarkali in dusty pink; he wears a sky-blue kurta. He pedals slowly, face close '
+               'to hers; both laughing; sunlit road, trees dappling light.',
          framing=MID),
     dict(key='bindi', name='He puts her bindi on for her', aliases=['bindi', 'maang'],
          tier='tender',
@@ -107,7 +106,7 @@ MOMENTS = [
          tier='tender',
          mood='long-distance longing, tender separation; bittersweet romantic songs',
          scene='She lies on her stomach in bed propped on her elbows, phone in both hands, '
-               'talking to him on a video call; she wears a soft tee. His face glows on her '
+               'talking to him on a video call; she wears a soft kurti in pale lavender. His face glows on her '
                'screen. The room is dark except the phone light on her face; she is smiling '
                'and sleepy.',
          framing=MID),
@@ -137,8 +136,8 @@ MOMENTS = [
     dict(key='doodle', name='She doodles on his arm while he sleeps', aliases=['doodle', 'likha'],
          tier='tender',
          mood='playful, tender, adoring quiet love; light acoustic songs',
-         scene='He sleeps on the sofa, head turned away; he wears a plain white tee. She sits '
-               'cross-legged beside him in a soft tee and pyjamas, drawing small flowers on his '
+         scene='He sleeps on the sofa, head turned away; he wears a plain white kurta. She sits '
+               'cross-legged beside him in a soft kurti and salwar, drawing small flowers on his '
                'forearm with a marker; a tiny amused smile on her face; afternoon light.',
          framing=MID),
     dict(key='haldi', name='Haldi ceremony — she smears haldi on his cheek', aliases=['haldi', 'pithi'],
@@ -153,7 +152,7 @@ MOMENTS = [
          mood='free, breezy, urban romance; indie road-trip songs',
          scene='She rides pillion, arms around him, head against his back; she wears a '
                'kurta in cobalt blue, dupatta streaming in the wind; he wears a plain '
-               'grey tee and jeans. City lights behind them, dusk sky pink-orange.',
+               'grey kurta and dark trousers. City lights behind them, dusk sky pink-orange.',
          framing=MID),
     dict(key='mirror-ready', name='She gets ready, he watches in the mirror', aliases=['mirror', 'aaina'],
          tier='tender',
@@ -167,7 +166,7 @@ MOMENTS = [
          tier='tender',
          mood='dreamy, atmospheric, city romance; night-time indie songs',
          scene='They sit on the edge of a rooftop at night, feet dangling; she wears a soft '
-               'kurta in deep plum, he wears a black tee. City lights glow below and around '
+               'kurta in deep plum, he wears a plain navy kurta. City lights glow below and around '
                'them. His arm behind her; she leans slightly toward him; a loose string of '
                'fairy lights behind them.',
          framing=MID),
@@ -184,7 +183,7 @@ MOMENTS = [
          mood='nostalgic, warm memory, shared history; bittersweet love songs',
          scene='They sit together on a floor, an old photo album between them; she points '
                'at something, laughing. She wears a casual cotton kurta in dusty orange; '
-               'he wears a white tee. Warm afternoon light; dust motes in the air.',
+               'he wears a plain kurta in soft grey. Warm afternoon light; dust motes in the air.',
          framing=MID),
     dict(key='coat', name='He puts his coat on her shoulders', aliases=['coat', 'jacket'],
          tier='tender',
@@ -266,8 +265,8 @@ MOMENTS = [
     dict(key='lap-her', name='She rests her head in his lap', aliases=['lap', 'god-mein'],
          tier='tender',
          mood='safe, peaceful, completely at ease; soft lullaby-like love songs',
-         scene='She lies with her head in his lap on a sofa; she wears a soft dusty-rose '
-               'tee and leggings. He wears a plain white kurta. He reads a book above her, '
+         scene='She lies with her head in his lap on a sofa; she wears a soft kurti in '
+               'dusty rose with a thin churidar. He wears a plain white kurta. He reads a book above her, '
                'one hand resting absently on her hair; she is half-asleep; warm afternoon '
                'light.',
          framing=MID),
@@ -275,8 +274,8 @@ MOMENTS = [
          tier='tender',
          mood='travel, quiet closeness, comfortable love; breezy travel songs',
          scene='They sit together on a train window seat; she has fallen asleep against '
-               'his shoulder. She wears a soft kurti in dusty pink; he wears a plain blue '
-               'shirt. He looks out the moving window, carefully still so he doesn\'t wake '
+               'his shoulder. She wears a soft kurti in dusty pink with a dupatta; he wears '
+               'a plain kurta in pale blue. He looks out the moving window, carefully still so he doesn\'t wake '
                'her; golden field outside.',
          framing=MID),
     dict(key='window-wait', name='She waits by the window for him', aliases=['wait', 'intezaar'],
@@ -291,9 +290,9 @@ MOMENTS = [
          tier='tender',
          mood='free, breezy, endless romantic horizon; breezy summer love songs',
          scene='Sunset. They walk at the edge of the sea, water lapping over bare feet. '
-               'She wears a loose sundress in white, hem damp; he wears linen trousers '
-               'rolled to the knee. Their hands swing loosely between them; the horizon '
-               'is gold and coral.',
+               'She wears a loose anarkali in soft white, hem damp; he wears a plain '
+               'off-white kurta with the hem slightly wet. Their hands swing loosely between '
+               'them; the horizon is gold and coral.',
          framing=MID),
     dict(key='run-to-him', name='She runs to him — reunion', aliases=['run', 'milo'],
          tier='tender',
@@ -307,22 +306,22 @@ MOMENTS = [
          mood='sweet sulking, quiet naraazgi; bittersweet emotional songs',
          scene='They sit back-to-back on a bed, both arms crossed, not looking at each '
                'other — but their backs are still touching. She wears a simple cotton '
-               'tee; he wears a plain kurta. Both trying to look annoyed; the tension '
+               'kurti in soft white; he wears a plain kurta. Both trying to look annoyed; the tension '
                'between them is half-serious.',
          framing=MID),
     dict(key='fight-pillow', name='Pillow fight', aliases=['pillow', 'takiya'],
          tier='tender',
          mood='playful, carefree, laughing love; breezy playful songs',
          scene='She holds a pillow above her head, mid-swing, laughing. He ducks, also '
-               'laughing, one arm raised to block. Both in casual home clothes — she in '
-               'a pastel oversized tee; he in a simple tee and shorts. White sheets '
+               'laughing, one arm raised to block. Both in simple cotton home clothes — she in '
+               'a loose kurti in soft peach; he in a simple kurta-pyjama. White sheets '
                'everywhere. Afternoon light.',
          framing=MID),
     dict(key='rain-dance', name='Dancing in the rain', aliases=['rain-dance', 'baarish-mein-naachna'],
          tier='tender',
          mood='carefree joy, monsoon abandon; baarish joyful songs',
          scene='Heavy rain. She spins with arms out in the downpour, completely drenched, '
-               'laughing; she wears a soft white kurta and leggings. He stands a step away '
+               'laughing; she wears a soft white kurta with a dupatta streaming in the wind. He stands a step away '
                'watching her with the most helplessly fond expression. Rain blurs everything '
                'around them.',
          framing=MID),
@@ -347,7 +346,7 @@ MOMENTS = [
          mood='cozy urban monsoon, chai and rain; Dilli baarish songs',
          scene='A small roadside tea stall; they sit on a wooden bench under a tarpaulin, '
                'cups of chai, watching rain sheet down the street. She wears a simple '
-               'dupatta over a kurta in mustard; he wears a navy sweatshirt. Both quiet, '
+               'dupatta over a kurta in mustard; he wears a simple dark kurta. Both quiet, '
                'shoulders touching, steam rising from the cups.',
          framing=MID),
     dict(key='guitar', name='He plays guitar for her', aliases=['guitar', 'gaana-bajaana'],

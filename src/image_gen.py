@@ -65,6 +65,34 @@ PALETTES = {
     'deep sage': '#1E2E1A',
 }
 
+MOVIE_STYLE_PROMPT = """Create a digital illustration in this exact art style:
+
+SCENE: {scene}
+LOCATION BACKGROUND: {location}
+
+BACKGROUND: A flat stylized illustration of the location above. Same flat painterly style as the figures — \
+simplified 2-3 tone shapes, no photorealism, matte paper grain texture. The location fills the top 35% of \
+the image; the couple fills the lower 60-65%.
+
+STYLE (follow precisely):
+- flat painterly digital illustration, like a modern Korean webtoon / aesthetic couple poster; \
+soft matte paper grain over everything
+- warm caramel / golden-brown skin with simple 2-3 tone cel shading; no gradients, no airbrush
+- HIS hair: {he_hair} — dark near-black, painted as a flat mass with fine strands at edges; NEVER neat or structured
+- HER hair: {she_hair} — dark near-black, same flat painterly treatment
+- clothes exactly as described in the scene — big flat colour shapes, muted tones, paper grain texture
+- faces are HIDDEN: her hair falls forward completely veiling her eyes, or faces turned away / in profile; \
+NO visible eyes, NO eyebrows, NO detailed facial features
+- {color_grade} colour grading throughout; muted, cinematic palette; low saturation
+
+COMPOSITION (critical):
+- vertical 9:16 portrait poster
+- the couple occupies ONLY the lower 60-65% of the frame, {framing}
+- the TOP 35% shows the illustrated location / background — sky, mountains, rooftop, forest — NOTHING else
+- the highest point of the figures starts at roughly 35-40% down from the top edge
+
+ABSOLUTELY NO text, letters, words, numbers, captions, logos, signatures or watermarks anywhere."""
+
 STYLE_PROMPT = """Create a digital illustration in this exact art style:
 
 SCENE: {scene}
@@ -77,11 +105,11 @@ STYLE (follow precisely):
 grain over everything
 - warm caramel / golden-brown skin with simple 2-3 tone cel shading; no gradients, no airbrush, no glossy highlights
 - hair is a dark near-black mass with fine painterly strands at the edges; long on her, shorter on him
-- clothes are contemporary Western and revealing — bralettes, bandeau tops, tiny crop tops, off-shoulder tops, \
-strapless tops, slip dresses with high slits, very short shorts, tank tops, linen shirts hanging open — rendered \
-as big flat colour shapes in muted tones (charcoal, cream, ivory, dusty rose, olive, grey, black) with soft folds \
-and the same paper grain texture; bare thighs, bare shoulders, bare midriff and cleavage are shown as plain \
-caramel skin shapes, NOT covered up; NO sarees, NO dupattas
+- clothes are traditional South Asian — salwar kameez, anarkali, kurti with churidar/leggings, kurta-pyjama, \
+lehenga-choli, saree draped over shoulder, dupatta — rendered as big flat colour shapes in muted tones \
+(deep maroon, mustard yellow, teal, cobalt blue, sage green, dusty rose, ivory, plum) with soft folds and \
+the same paper grain texture; NO crop tops, NO bralettes, NO revealing Western clothes, NO short shorts, \
+NO mini skirts, NO bare midriff, NO cleavage
 - faces are HIDDEN: her hair falls forward completely veiling her eyes, or faces are turned away / in profile; \
 NO visible eyes, NO eyebrows, NO detailed facial features (at most the faint silhouette of a nose or lips — \
 nothing more)
@@ -186,24 +214,45 @@ def write_scene(song, seed_hint=None):
     else:
         task = (f'Pick ONE intimate moment that fits this song\'s mood. Some ideas (you may use one or invent a '
                 f'similar one): {poses}.')
+
+    # pull live visual + clothing trends from the trend scraper (6-hr cache, fails silently)
+    _trend_ctx = ''
+    try:
+        from trend_check import fetch_trending
+        _cache = fetch_trending()
+        _s = _cache.get('summary') or {}
+        _vt = (_s.get('visual_trend') or '').strip()
+        _ct = (_s.get('clothing_trend') or '').strip()
+        if _vt or _ct:
+            parts = []
+            if _vt:
+                # strip face-visibility note — we always hide faces (intentional differentiator)
+                _vt = _vt.split('Face visibility')[0].strip().rstrip(';,.')
+                parts.append(f'Visual style: {_vt[:220]}')
+            if _ct:
+                parts.append(f'Clothing trend: {_ct[:180]}')
+            _trend_ctx = '\nNICHE TREND (competitor accounts right now — use to inform mood, lighting, garments):\n' + '\n'.join(parts)
+    except Exception:
+        pass
+
     prompt = f"""You art-direct a single illustration for an Instagram lyric reel of the song \
 "{song.get('title')}" by {song.get('artist') or 'unknown'} (film: {song.get('film') or '-'}), mood: "{song.get('mood')}".
 The illustration shows one young couple (South Asian / warm caramel skin). Faces are ALWAYS hidden: \
 her long dark hair falls forward veiling her eyes, or faces are turned away / in profile — NO visible eyes, \
 no eyebrows, no detailed face. Emotions shown only through body language. Plain solid dark background.
-{task}
-CLOTHING: always contemporary Western and revealing — bralettes, bandeau/strapless tops, tiny crop tops, \
-off-shoulder tops, slip dresses with high slits (hem at upper thigh or higher), very short shorts, \
-linen shirts hanging fully open, tank tops. Bare skin is intentional: describe exposed thighs, bare \
-midriff, cleavage, bare shoulders explicitly. Garments in muted flat tones (charcoal, cream, ivory, dusty \
-rose, olive, grey, black, slate blue). NO sarees, NO dupattas, NO kurtas.
+{task}{_trend_ctx}
+CLOTHING: always traditional South Asian — salwar kameez, anarkali, kurti with churidar, kurta-pyjama, \
+lehenga-choli, saree with draped dupatta, simple cotton/silk kurta. Garments in rich muted tones \
+(deep maroon, mustard, teal, cobalt blue, sage green, dusty rose, ivory, plum, saffron). \
+NO crop tops, NO bralettes, NO short shorts, NO revealing Western clothes, NO bare midriff, NO cleavage.
 Pick a background colour from {palette_names} that suits the mood:
 deep maroon/wine = intense longing, passion; plum/charcoal indigo = soft romantic, late-night;
 midnight navy/slate blue = calm, dreamy, 3am; deep teal/midnight teal = rainy, moody;
 bottle green/deep sage = earthy, grounded; dark ochre = nostalgic.
 Vary the palette — don't default to deep maroon unless the mood truly calls for it.
-Return JSON only: {{"scene": "<2-3 sentences: pose, body positions, specific Western clothes, hair; faces hidden; \
-no background scenery>", "palette": "<one of the palette names>"}}"""
+Return JSON only: {{"scene": "<2-3 sentences: pose, body positions, specific traditional South Asian clothes \
+(salwar kameez / kurta / anarkali / lehenga / saree / dupatta), hair; faces hidden; no background scenery>", \
+"palette": "<one of the palette names>"}}"""
     payload = {'contents': [{'parts': [{'text': prompt}]}],
                'generationConfig': {'temperature': 1.1, 'responseMimeType': 'application/json'}}
     try:
@@ -298,7 +347,8 @@ def _pixel_qa(im):
 
 def _vision_qa(im):
     q = """Judge this illustration strictly. It should be a flat painterly couple illustration: \
-solid dark background, caramel-skin figures in contemporary Western clothes, faces hidden by hair \
+solid dark background, caramel-skin figures in traditional South Asian clothes (salwar kameez, kurta, \
+anarkali, lehenga, saree, dupatta — no revealing Western clothes), faces hidden by hair \
 or angle, no detailed facial features, matte paper grain texture, top 30% empty background.
 Return JSON: {"has_text": bool (any letters/words/numbers/watermark/signature anywhere),
 "top_empty": bool (top 30% is plain empty solid background colour, nothing intruding),
@@ -362,6 +412,168 @@ def generate_image(song: dict, out_path, seed_hint=None, max_retries=2, grain=Tr
     im.save(out_path)
     out_path.with_suffix('.json').write_text(json.dumps(best[2], indent=2), encoding='utf-8')
     return str(out_path)
+
+
+# ---------------------------------------------------------------- multi-scene (movie mode)
+def _scene_cut_times(segment, n):
+    """Split the segment's duration into n sections, snapping boundaries to lyric-line starts."""
+    lines = sorted(segment.get('lines', []), key=lambda l: float(l['start']))
+    duration = float(segment.get('duration', 30.0))
+    if not lines or n <= 1:
+        return []
+    targets = [duration * i / n for i in range(1, n)]
+    cuts = []
+    for target in targets:
+        best = min((float(l['start']) for l in lines), key=lambda s: abs(s - target))
+        cuts.append(round(best, 3))
+    return cuts
+
+
+def write_movie_scenes(song, movie, n=3, seed_hint=None):
+    """Ask Gemini to plan n scene descriptions for the movie's characters."""
+    rng = random.Random(seed_hint)
+    locs = rng.sample(movie['locations'], min(n, len(movie['locations'])))
+
+    prompt = (
+        f'You art-direct {n} sequential illustration scenes for an Instagram lyric reel of '
+        f'"{song.get("title")}" by {song.get("artist")} from the film {movie["name"]}.\n\n'
+        f'HIM: {movie["he"]}\n'
+        f'HER: {movie["she"]}\n\n'
+        f'Arc the {n} scenes across the song — opening/establishing → intimate/emotional → closing/iconic. '
+        f'Each scene MUST use a different location from this list:\n'
+        + '\n'.join(f'- {l}' for l in locs) +
+        '\n\nRules:\n'
+        '- Faces ALWAYS HIDDEN: hair forward or faces turned away / in profile\n'
+        '- Clothes exactly as described per character\n'
+        '- Emotions through body language only, never faces\n'
+        '- Each scene must have a DIFFERENT pose and body language\n\n'
+        'Return JSON only:\n'
+        '{"scenes": [\n'
+        '  {"pose": "<specific body positions and contact — 2 sentences max>", '
+        '"location": "<exact location text from the list above>", '
+        '"framing": "mid-shot | full-figure | close-crop"}\n'
+        ']}'
+    )
+    payload = {'contents': [{'parts': [{'text': prompt}]}],
+               'generationConfig': {'temperature': 1.0, 'responseMimeType': 'application/json'}}
+    try:
+        data = gemini.parse_json(gemini.text_of(_gen(gemini.ranked_models(), payload)[0]))
+        scenes = data['scenes'][:n]
+        if len(scenes) < n:
+            raise ValueError(f'only {len(scenes)} scenes returned')
+        return scenes
+    except Exception as e:
+        print(f'  [image_gen] movie scene writer failed ({e}); using fallback')
+        fallback_poses = [
+            ('standing together facing the view, her leaning back into his chest, his arms loosely '
+             'around her waist, both heads tilted slightly toward each other', 'mid-shot'),
+            ('tight embrace — her face hidden against his chest, his chin resting on her head, '
+             'his arms wrapped firmly around her', 'mid-shot'),
+            ('walking side by side holding hands, seen from behind, shoulders barely touching', 'full-figure'),
+        ]
+        return [
+            {'pose': fallback_poses[min(i, 2)][0], 'location': locs[min(i, len(locs) - 1)],
+             'framing': fallback_poses[min(i, 2)][1]}
+            for i in range(n)
+        ]
+
+
+def _movie_vision_qa(im):
+    """Vision QA for movie-style scenes (location background, not solid bg)."""
+    q = ('Judge this illustration: flat painterly couple art with an illustrated location background '
+         'in the top 35%, couple in lower 65%, faces hidden, matte paper grain.\n'
+         'Return JSON: {"has_text": bool, "faces_hidden": bool, '
+         '"style_match": int 1-10, "notes": "short"}')
+    payload = {'contents': [{'parts': [{'text': q},
+                                       {'inlineData': {'mimeType': 'image/png',
+                                                       'data': _b64(im.resize((360, 640)))}}]}],
+               'generationConfig': {'temperature': 0, 'responseMimeType': 'application/json'}}
+    try:
+        r = gemini.parse_json(gemini.text_of(_gen(gemini.ranked_models(), payload)[0]))
+    except Exception as e:
+        print(f'  [image_gen] movie vision QA unavailable ({e}); accepting')
+        return True, {'error': str(e)}
+    ok = (not r.get('has_text')) and r.get('faces_hidden') and int(r.get('style_match', 0)) >= 6
+    return bool(ok), r
+
+
+def generate_scenes(song: dict, segment: dict, out_dir, n: int = 3):
+    """Generate n scene images for a movie reel.
+
+    Returns (image_paths: list[str], cut_times: list[float]).
+    cut_times are crossfade midpoints in seconds; len == n-1.
+    """
+    import movies as movies_mod
+    out_dir = Path(out_dir)
+    out_dir.mkdir(parents=True, exist_ok=True)
+
+    movie = movies_mod.find(song.get('movie_key', ''))
+    if not movie:
+        # No movie context — fall back to single generic image
+        path = out_dir / 'image.png'
+        generate_image(song, path)
+        return [str(path)], []
+
+    cut_times = _scene_cut_times(segment, n)
+    scene_descs = write_movie_scenes(song, movie, n)
+
+    paths = []
+    for i, sd in enumerate(scene_descs):
+        out_path = out_dir / f'image_{i}.png'
+        if out_path.exists() and out_path.stat().st_size > 10_000:
+            print(f'  [image_gen] reuse image_{i}.png', flush=True)
+            paths.append(str(out_path))
+            continue
+
+        pose = sd.get('pose', '')
+        location = sd.get('location', movie['locations'][0])
+        framing = sd.get('framing', 'mid-shot')
+        full_scene = f'{movie["he"]} and {movie["she"]}. Pose: {pose}'
+
+        # Extract hair hints from character descriptions for explicit style enforcement
+        he_desc = movie.get('he', '')
+        she_desc = movie.get('she', '')
+        he_hair = next((s.strip() for s in he_desc.split(';') if 'hair' in s.lower()), 'slightly overgrown and tousled')
+        she_hair = next((s.strip() for s in she_desc.split(';') if 'hair' in s.lower()), 'long dark hair, loose or ponytail')
+        prompt = MOVIE_STYLE_PROMPT.format(
+            scene=full_scene,
+            location=location,
+            color_grade=movie['color_grade'],
+            framing=framing,
+            he_hair=he_hair,
+            she_hair=she_hair,
+        )
+        print(f'\n  [image_gen] scene {i + 1}/{n}: {location[:70]}', flush=True)
+        print(f'  [image_gen] pose: {pose[:90]}', flush=True)
+
+        best = None
+        for attempt in range(3):
+            try:
+                raw = _call_image(prompt)
+            except RuntimeError as e:
+                print(f'  [image_gen] scene {i} attempt {attempt}: {e}', flush=True)
+                if attempt == 2:
+                    raise
+                continue
+            im = _fit_9x16(raw)
+            v_ok, v = _movie_vision_qa(im)
+            score = int(v.get('style_match', 5) or 5) + (5 if v_ok else 0)
+            print(f'  [image_gen] scene {i} QA vision={v_ok} {v}', flush=True)
+            if best is None or score > best[0]:
+                best = (score, im, {'model': _model_cache.get('used'), 'scene': full_scene,
+                                    'location': location, 'qa': v})
+            if v_ok:
+                break
+
+        if best is None:
+            raise RuntimeError(f'scene {i} generation failed on all attempts')
+        im = _add_grain(best[1], seed=i * 1000 + abs(hash(str(song.get('title', '')))) % 2 ** 20)
+        im.save(out_path)
+        out_path.with_suffix('.json').write_text(
+            json.dumps(best[2], indent=2), encoding='utf-8')
+        paths.append(str(out_path))
+
+    return paths, cut_times
 
 
 if __name__ == '__main__':

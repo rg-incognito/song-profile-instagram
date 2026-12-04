@@ -29,6 +29,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import telegram as tg  # noqa: E402  (loads .env)
 import moments  # noqa: E402
+import movies  # noqa: E402
 
 ROOT = tg.ROOT
 OFFSET_FILE = ROOT / 'logs' / 'bot_offset.txt'
@@ -41,6 +42,9 @@ HELP = '\n'.join([
     '/reel payal - 1 reel of that couple moment (see /moments)',
     '/reel payal <song> - that moment with that song',
     '/moments - list all couple moments',
+    '/movie yjhd - 3-scene movie reel (see /movies for keys)',
+    '/movie yjhd Kabira - movie reel with a specific song',
+    '/movies - list all movie modes',
     '/reels 3 - several reels (max 5)',
     '/unlisted <song?> - YouTube upload unlisted',
     '/noyt <song?> - skip YouTube',
@@ -57,10 +61,10 @@ HELP = '\n'.join([
 ])
 
 # ------------------------------------------------------------------------------------------- daily schedule
-# 1 reel/day at peak India scroll time. Posting multiple reels per day was causing Instagram to restrict
-# the account from recommendations (spam signal). Keep to one per day, 3-5 per week is the sweet spot.
+# 3 reels/day at peak India scroll times: morning commute, post-lunch, evening prime time.
+# Note: if Instagram restricts reach (spam signal), drop to one per day at 20:00.
 # Override via DAILY_REEL_TIMES env var (comma-separated HH:MM).
-SCHEDULE = [t.strip() for t in os.environ.get('DAILY_REEL_TIMES', '18:00').split(',') if t.strip()]
+SCHEDULE = [t.strip() for t in os.environ.get('DAILY_REEL_TIMES', '09:00,14:00,20:00').split(',') if t.strip()]
 SCHED_FILE = ROOT / 'logs' / 'schedule_state.json'
 
 
@@ -91,7 +95,7 @@ def scheduler():
                     if now >= slot and st['done'].get(slot) != today:
                         st['done'][slot] = today
                         _sched_save(st)
-                        enqueue(f'daily reel ({slot})', [])
+                        enqueue(f'daily reel ({slot})', ['--movie', 'auto'])
             _sched_save(st)
         except Exception as e:
             print(f'[bot] scheduler error: {e}', flush=True)
@@ -416,6 +420,21 @@ def handle(text):
         enqueue(f'repost {arg}', ['--resume', arg, '--post-only', '--force-telegram'])
     elif cmd == '/moments':
         say('Couple moments (/reel <word>):\n' + moments.help_text())
+    elif cmd == '/movies':
+        say('Movie modes (/movie <key> [song]):\n' + movies.help_text())
+    elif cmd == '/movie':
+        if not arg:
+            return say('Usage: /movie <key> [song]\nKeys: ' + ', '.join(m['key'] for m in movies.MOVIES))
+        movie_first, _, movie_rest = arg.partition(' ')
+        mv = movies.find(movie_first)
+        if not mv:
+            return say(f'Unknown movie key {movie_first!r}. Use /movies to see available keys.')
+        movie_args = ['--movie', mv['key']]
+        label_parts = [mv['name']]
+        if movie_rest.strip():
+            movie_args += ['--song', movie_rest.strip()]
+            label_parts.append(movie_rest.strip())
+        enqueue(f"movie reel - {' / '.join(label_parts)}", movie_args)
     elif cmd == '/status':
         with lock:
             cur, q = current['label'], [j[0] for j in queue]

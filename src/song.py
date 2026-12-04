@@ -135,13 +135,21 @@ def _history_titles(history):
     return out
 
 
-def _recent_artists(history, n=5):
-    """Return set of artist name fragments used in the last n posted entries (case-insensitive)."""
+def _recent_artists(history, days=3):
+    """Return set of artist name fragments from entries posted within the last `days` days."""
+    from datetime import datetime, timezone
+    cutoff = datetime.now(timezone.utc).timestamp() - days * 86400
     seen = []
-    for h in reversed(history or []):
+    for h in history or []:
         if not isinstance(h, dict):
             continue
         if not h.get('posted'):
+            continue
+        try:
+            ts = datetime.fromisoformat(h.get('created', '')).timestamp()
+        except (ValueError, TypeError):
+            continue
+        if ts < cutoff:
             continue
         s = h.get('song', {})
         if isinstance(s, dict) and s.get('artist'):
@@ -149,8 +157,6 @@ def _recent_artists(history, n=5):
                 p = part.strip().lower()
                 if len(p) > 2:
                     seen.append(p)
-        if len(seen) >= n * 3:
-            break
     return set(seen)
 
 
@@ -202,11 +208,20 @@ def pick_song(history, hint=None, moment=None, source=None, rng=None):
         avoid = '\n'.join(f'- {t}' for t in used[-300:]) or '(none)'
         if source == 'indie':
             pool = (f'an INDEPENDENT (non-film) Hindi / Urdu / Hindustani indie-pop song, e.g. by {INDIE_ARTISTS} '
-                    '(or another indie artist) - loved on Instagram reels, a soft memorable sung hook')
+                    '(or another indie artist) — currently trending or massively loved on Instagram Reels India, '
+                    'millions of views, a hook people recognise in 2 seconds')
         else:
             pool = (f'a Hindi FILM (Bollywood) song, any era (2020s, 2010s, 2000s, 90s classics), e.g. by '
-                    f'{BOLLY_ARTISTS} - hugely popular and loved on Instagram reels, a memorable sung hook')
+                    f'{BOLLY_ARTISTS} — a song that is viral or hugely popular on Instagram Reels India right now, '
+                    'or is a timeless classic with an instantly recognisable hook')
         moment = moment or moments_mod.pick(history, rng)
+        # pull live trend context (cached 6 h; silent on failure)
+        trend_ctx = ''
+        try:
+            from trend_check import get_trending_context
+            trend_ctx = get_trending_context()
+        except Exception:
+            pass
         prompt = (
             'You curate songs for an Instagram page that posts 30-second lyric reels over painterly couple '
             f'illustrations. Reference vibe: {REFERENCE_VIBE}.\n'
@@ -216,12 +231,13 @@ def pick_song(history, hint=None, moment=None, source=None, rng=None):
             'line. Avoid anything upbeat, loud, or party-like.\n'
             f'Pick ONE song that is {pool}. The song must FIT this exact moment and mood - its feeling and its '
             'lyrics should match the picture (someone watching should feel "this song is exactly this moment"). '
-            'Hindi/Urdu lyrics; not a rap, not a dance/party number. Vary eras and artists, do not always pick '
-            'the most famous one.\n'
-            f'Do NOT pick any of these already-used songs:\n{avoid}\n{schema}')
+            'Hindi/Urdu lyrics; not a rap, not a dance/party number. STRONGLY prefer songs that are currently '
+            'trending on Instagram Reels India 2025-2026 — the kind people save, share, and use as their status.\n'
+            + (f'{trend_ctx}\n' if trend_ctx else '')
+            + f'Do NOT pick any of these already-used songs:\n{avoid}\n{schema}')
     banned = {_norm_title(t.split(' - ')[0]) for t in used}
     # Also block artists used in the last 5 posted reels to avoid audience fatigue
-    blocked_artists = _recent_artists(history, n=5) if not hint else set()
+    blocked_artists = _recent_artists(history, days=3) if not hint else set()
     for attempt in range(4):
         # 60s timeout: song pick is a tiny text task; the 600s default lets a 503 hang for 10 minutes
         song = _ask(pick_models('flash'), [{'text': prompt}], temperature=None if hint else 1.0, timeout=60)
@@ -460,17 +476,20 @@ def _pass1_window(full_part, song, total, duration):
         f'This is the full audio of the song "{song["title"]}" by {song.get("artist")}'
         f'{" from " + song["film"] if song.get("film") else ""} (total length {_ts(total)} = {total:.1f} s).\n'
         'Listen to the whole track, then choose the single best '
-        f'{duration:.0f}-second portion for an Instagram lyric reel: the most iconic, emotional, recognisable part '
-        '(usually the hook / mukhda / chorus or the most-quoted lines), with the singer singing almost the WHOLE '
-        f'{duration:.0f} s (no instrumental stretch longer than ~3 s inside the window, no dialogue, no long intro).\n'
-        'The window must START at the beginning of a sung phrase - never mid-word.\n'
+        f'{duration:.0f}-second portion for an Instagram lyric reel.\n'
+        'RULE: ALWAYS prefer the MUKHDA / CHORUS — the hook that people sing along to, quote in comments, '
+        'and use as their status. That is the part a stranger instantly recognises. Only use an antara/verse '
+        'if the mukhda is too short (under 20 s of singing) or heavily instrumental — otherwise CHORUS/MUKHDA wins.\n'
+        'The window must have the singer singing almost the WHOLE '
+        f'{duration:.0f} s (no instrumental stretch longer than ~3 s inside, no dialogue, no long intro).\n'
+        'The window must START at the beginning of a sung phrase — never mid-word.\n'
         'All times are seconds from the start of THIS audio file, as precise as you can (decimals).\n'
-        'Avoid the very end of the track (outro / fade-out) and the intro.\n'
+        'Avoid the very end of the track (outro / fade-out) and the opening intro.\n'
         + _moment_hint(song) +
         'Return ONLY compact JSON: {"best_start": float (onset of the first sung word of the chosen window), '
         '"alternatives": [float] (2 other good window starts, same rules), '
         '"best_first_words": str, "lyrics_preview": [str] (at most 12 lines sung in the chosen window, Roman '
-        'Hinglish), "why": str (one sentence)}')
+        'Hinglish), "why": str (one sentence — say if this is mukhda/chorus or antara and why)}')
     return _ask(pick_models('pro'), [full_part, {'text': prompt}])
 
 
