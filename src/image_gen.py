@@ -497,17 +497,20 @@ def _movie_vision_qa(im):
     return bool(ok), r
 
 
-def generate_scenes(song: dict, segment: dict, out_dir, n: int = 3):
+def generate_scenes(song: dict, segment: dict, out_dir, n: int = 3, movie: dict = None):
     """Generate n scene images for a movie reel.
 
     Returns (image_paths: list[str], cut_times: list[float]).
     cut_times are crossfade midpoints in seconds; len == n-1.
+    movie: pass the full dict directly (required for auto-suggested films not in the hardcoded list).
     """
-    import movies as movies_mod
     out_dir = Path(out_dir)
     out_dir.mkdir(parents=True, exist_ok=True)
 
-    movie = movies_mod.find(song.get('movie_key', ''))
+    # Use passed-in dict first; fall back to key lookup for hardcoded films
+    if not movie:
+        import movies as movies_mod
+        movie = movies_mod.find(song.get('movie_key', ''))
     if not movie:
         # No movie context — fall back to single generic image
         path = out_dir / 'image.png'

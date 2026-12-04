@@ -128,9 +128,15 @@ def make_one(run_id, history, hint=None, post=False, keep_work=False, vision_qa=
                 log(f'  WARNING: unknown movie key {movie_key!r}; running without movie context')
     pre_state, picked = {}, None
     if run_id is None:  # new run: pick the song first so the run id can carry its slug
+        # In movie mode, seed Gemini with one of the film's songs so the reel stays on-brand
+        _initial_hint = hint
+        if movie and not hint:
+            import random as _rand
+            _initial_hint = _rand.choice(movie['songs'])
+            log(f"  movie mode: hinting song from {movie['name']}: {_initial_hint!r}")
         try:
             with Step(pre_state, 'pick_song'):
-                picked = song_mod.pick_song(history, hint, moment=moment)
+                picked = song_mod.pick_song(history, _initial_hint, moment=moment)
         except Exception as e:
             return {'run_id': '(unpicked)', 'ok': False, 'error': f'pick_song: {e}'}
         run_id = f"{datetime.now():%Y%m%d-%H%M%S}-{slugify(picked['title'])}"
@@ -153,14 +159,8 @@ def make_one(run_id, history, hint=None, post=False, keep_work=False, vision_qa=
             song = load_json(song_path, None)
             log(f"  reuse song.json: {song['title']} - {song['artist']}")
         else:
-            # When a movie is set without an explicit song hint, seed Gemini with a movie song
-            effective_hint = hint
-            if movie and not hint:
-                import random as _rand
-                effective_hint = _rand.choice(movie['songs'])
-                log(f"  movie mode: hinting song from {movie['name']}: {effective_hint!r}")
             with Step(state, 'pick_song'):
-                song = song_mod.pick_song(history, effective_hint, moment=moment)
+                song = song_mod.pick_song(history, hint, moment=moment)
             save_json(song_path, song)
         # Attach movie key so image_gen can look up movie context
         if movie:
@@ -215,11 +215,20 @@ def make_one(run_id, history, hint=None, post=False, keep_work=False, vision_qa=
             if cached_paths and all(Path(p).exists() for p in cached_paths):
                 img_paths = cached_paths
                 cut_times = scenes_meta.get('cut_times', [])
+                # restore movie dict for resume (auto-suggested films not in hardcoded list)
+                if not movie and scenes_meta.get('movie'):
+                    movie = scenes_meta['movie']
                 log(f'  reuse {len(img_paths)} scene images')
             else:
                 with Step(state, 'generate_scenes'):
-                    img_paths, cut_times = image_gen.generate_scenes(song, segment, run_dir, n=3)
-                save_json(scenes_meta_path, {'image_paths': img_paths, 'cut_times': cut_times})
+                    img_paths, cut_times = image_gen.generate_scenes(
+                        song, segment, run_dir, n=3, movie=movie
+                    )
+                save_json(scenes_meta_path, {
+                    'image_paths': img_paths,
+                    'cut_times': cut_times,
+                    'movie': movie,  # persist full dict for resume
+                })
                 segment['scene_cuts'] = cut_times
                 save_json(seg_path, segment)
         else:
