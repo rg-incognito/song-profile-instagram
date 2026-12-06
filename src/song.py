@@ -940,7 +940,8 @@ def select_segment(audio_path, song, run_dir, duration=30.0, refine=True, source
     (run_dir / 'segment.json').write_text(json.dumps(segment, indent=2, ensure_ascii=False), encoding='utf-8')
     # save segment cache so the same song skips Gemini passes on future reels
     _seg_cache_save(song, {'src_start': src_start, 'src_end': round(src_end, 3),
-                           'duration': float(duration), 'lines': len(seg_lines)})
+                           'duration': float(duration), 'lines': len(seg_lines),
+                           'lines_data': seg_lines})
     for tmp in ('_full.mp3', '_window.mp3'):
         (run_dir / tmp).unlink(missing_ok=True)
     return segment

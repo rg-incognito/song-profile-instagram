@@ -500,11 +500,12 @@ def _render_multi(image_paths, scene_cuts, segment, out_path, fps=60, crf=16, pr
 
     def make_frame(i):
         t = i / fps
-        # Determine current scene
+        # Determine current scene (guard: if cuts shorter than expected, clamp s_idx)
         s_idx = 0
-        for s in range(n - 1):
+        for s in range(min(n - 1, len(cuts))):
             if t >= cuts[s]:
                 s_idx = s + 1
+        s_idx = min(s_idx, len(scene_cams) - 1)
         t_local = t - scene_starts[s_idx]
         frame = _get_frame(s_idx, t_local)
 
