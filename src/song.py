@@ -393,9 +393,18 @@ def download_audio(song, cache_dir='songs_cache'):
         print(f"  [song] downloading [{sc:.1f}] {e.get('title')} | {e.get('channel')} | {e.get('duration')}s")
         tmp_tpl = str(cache / f'{slug}.src.%(ext)s')
         try:
-            _run([sys.executable, '-m', 'yt_dlp', '-f', 'bestaudio/best', '--no-playlist', '--no-warnings',
-                  '--cookies-from-browser', 'chrome',
-                  '-o', tmp_tpl, url], timeout=600)
+            # Try without cookies first (Chrome may be open and lock its DB).
+            # Fall back to --cookies-from-browser chrome only on bot-detection errors.
+            dl_cmd = [sys.executable, '-m', 'yt_dlp', '-f', 'bestaudio/best',
+                      '--no-playlist', '--no-warnings', '-o', tmp_tpl, url]
+            try:
+                _run(dl_cmd, timeout=600)
+            except Exception as _dl_err:
+                _dl_str = str(_dl_err)
+                if 'Sign in' in _dl_str or 'confirm' in _dl_str.lower() or 'bot' in _dl_str.lower():
+                    _run(dl_cmd + ['--cookies-from-browser', 'chrome'], timeout=600)
+                else:
+                    raise
         except Exception as ex:
             print(f'  [song] download failed: {str(ex)[-300:]}')
             continue
