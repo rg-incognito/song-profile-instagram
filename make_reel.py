@@ -223,11 +223,17 @@ def make_one(run_id, history, hint=None, post=False, keep_work=False, vision_qa=
             cached_paths = scenes_meta.get('image_paths', [])
             if cached_paths and all(Path(p).exists() for p in cached_paths):
                 img_paths = cached_paths
-                cut_times = scenes_meta.get('cut_times', [])
                 # restore movie dict for resume (auto-suggested films not in hardcoded list)
                 if not movie and scenes_meta.get('movie'):
                     movie = scenes_meta['movie']
-                log(f'  reuse {len(img_paths)} scene images')
+                # Recalculate cut_times from the current segment (may have been empty/wrong in a prior run)
+                from image_gen import _scene_cut_times
+                cut_times = _scene_cut_times(segment, len(img_paths))
+                if cut_times:
+                    save_json(scenes_meta_path, {**scenes_meta, 'cut_times': cut_times})
+                    segment['scene_cuts'] = cut_times
+                    save_json(seg_path, segment)
+                log(f'  reuse {len(img_paths)} scene images (cuts={cut_times})')
             else:
                 with Step(state, 'generate_scenes'):
                     img_paths, cut_times = image_gen.generate_scenes(
