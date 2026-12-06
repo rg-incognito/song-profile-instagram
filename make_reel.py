@@ -178,9 +178,11 @@ def make_one(run_id, history, hint=None, post=False, keep_work=False, vision_qa=
         # 2-3. audio + segment (auto-retry with a fresh song if no YouTube audio found)
         seg_path = run_dir / 'segment.json'
         segment = load_json(seg_path, None) if seg_path.exists() else None
+        segment_regenerated = False
         if segment and not segment.get('lines'):  # broken cached segment — regenerate
             log(f'  segment.json has 0 lines, discarding and regenerating')
             segment = None
+            segment_regenerated = True
         if segment and Path(segment['audio_path']).exists():
             log(f"  reuse segment.json ({len(segment['lines'])} lines)")
         else:
@@ -255,6 +257,8 @@ def make_one(run_id, history, hint=None, post=False, keep_work=False, vision_qa=
                     image_gen.generate_image(song, img)
 
         # 5. render
+        if segment_regenerated:
+            state.get('steps', {}).pop('render_video', None)  # force re-render after segment fix
         if mp4.exists() and state.get('steps', {}).get('render_video', {}).get('ok'):
             log(f'  reuse {mp4.name}')
         else:
