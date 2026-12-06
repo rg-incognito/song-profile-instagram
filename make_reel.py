@@ -126,6 +126,12 @@ def make_one(run_id, history, hint=None, post=False, keep_work=False, vision_qa=
             movie = movies_mod.find(movie_key)
             if not movie:
                 log(f'  WARNING: unknown movie key {movie_key!r}; running without movie context')
+    # On resume: auto-detect movie mode from scenes.json if --movie was not passed
+    if not movie and run_id:
+        _scenes_meta = load_json(WORK / run_id / 'scenes.json', {})
+        if _scenes_meta.get('movie'):
+            movie = _scenes_meta['movie']
+            log(f"  resume: detected movie mode from scenes.json → {movie.get('name', movie.get('key', '?'))}")
     pre_state, picked = {}, None
     if run_id is None:  # new run: pick the song first so the run id can carry its slug
         # In movie mode, seed Gemini with one of the film's songs so the reel stays on-brand
@@ -172,6 +178,9 @@ def make_one(run_id, history, hint=None, post=False, keep_work=False, vision_qa=
         # 2-3. audio + segment (auto-retry with a fresh song if no YouTube audio found)
         seg_path = run_dir / 'segment.json'
         segment = load_json(seg_path, None) if seg_path.exists() else None
+        if segment and not segment.get('lines'):  # broken cached segment — regenerate
+            log(f'  segment.json has 0 lines, discarding and regenerating')
+            segment = None
         if segment and Path(segment['audio_path']).exists():
             log(f"  reuse segment.json ({len(segment['lines'])} lines)")
         else:
