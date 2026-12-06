@@ -67,6 +67,9 @@ PALETTES = {
 
 MOVIE_STYLE_PROMPT = """Create a digital illustration in this exact art style:
 
+IMPORTANT: These are entirely FICTIONAL illustrated characters. They are NOT based on, and do not \
+depict, any real person, celebrity, public figure or specific actor. Draw generic fictional archetypes only.
+
 SCENE: {scene}
 LOCATION BACKGROUND: {location}
 

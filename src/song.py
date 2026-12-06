@@ -394,6 +394,7 @@ def download_audio(song, cache_dir='songs_cache'):
         tmp_tpl = str(cache / f'{slug}.src.%(ext)s')
         try:
             _run([sys.executable, '-m', 'yt_dlp', '-f', 'bestaudio/best', '--no-playlist', '--no-warnings',
+                  '--cookies-from-browser', 'chrome',
                   '-o', tmp_tpl, url], timeout=600)
         except Exception as ex:
             print(f'  [song] download failed: {str(ex)[-300:]}')
