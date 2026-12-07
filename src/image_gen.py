@@ -372,36 +372,72 @@ Return JSON: {"has_text": bool (any letters/words/numbers/watermark/signature an
 
 
 # ---------------------------------------------------------------- main entry
-def generate_image(song: dict, out_path, seed_hint=None, max_retries=2, grain=True):
+def generate_image(song: dict, out_path, seed_hint=None, max_retries=2, grain=True, movie: dict = None):
+    """Generate one illustration.
+
+    If *movie* is given, uses MOVIE_STYLE_PROMPT with the film's character descriptions and a
+    location background (top 35% illustrated scene). Otherwise uses the standard solid-background
+    STYLE_PROMPT.
+    """
     out_path = Path(out_path)
     out_path.parent.mkdir(parents=True, exist_ok=True)
     best = None
-    scene, pal = None, None
+    prompt_built = None  # built once, reused across retries
+
     for attempt in range(max_retries + 1):
-        if scene is None:  # generate scene once; retries reuse it (only regenerate the image)
-            seed = None if seed_hint is None else f'{seed_hint}-0'
-            scene, pal = write_scene(song, seed)
-        import moments
-        prompt = STYLE_PROMPT.format(scene=scene, palette_name=pal, palette_hex=PALETTES[pal],
-                                     framing=moments.framing(_moment(song)))
-        print(flush=True); print(f'  [image_gen] attempt {attempt + 1}: palette={pal} scene={scene}')
+        if prompt_built is None:
+            if movie:
+                # Build a single movie-style scene
+                scenes = write_movie_scenes(song, movie, n=1, seed_hint=seed_hint)
+                sd = scenes[0]
+                pose = sd.get('pose', '')
+                location = sd.get('location', movie['locations'][0])
+                framing = sd.get('framing', 'mid-shot')
+                he_desc = movie.get('he', '')
+                she_desc = movie.get('she', '')
+                he_hair = next((s.strip() for s in he_desc.split(';') if 'hair' in s.lower()),
+                               'slightly overgrown and tousled')
+                she_hair = next((s.strip() for s in she_desc.split(';') if 'hair' in s.lower()),
+                                'long dark hair, loose or ponytail')
+                full_scene = f'{he_desc} and {she_desc}. Pose: {pose}'
+                prompt_built = MOVIE_STYLE_PROMPT.format(
+                    scene=full_scene, location=location, color_grade=movie['color_grade'],
+                    framing=framing, he_hair=he_hair, she_hair=she_hair,
+                )
+                scene_meta = {'scene': full_scene, 'location': location, 'palette': movie.get('palette', '')}
+            else:
+                seed = None if seed_hint is None else f'{seed_hint}-0'
+                scene, pal = write_scene(song, seed)
+                import moments
+                prompt_built = STYLE_PROMPT.format(scene=scene, palette_name=pal, palette_hex=PALETTES[pal],
+                                                   framing=moments.framing(_moment(song)))
+                scene_meta = {'scene': scene, 'palette': pal}
+
+        print(flush=True); print(f'  [image_gen] attempt {attempt + 1}: {scene_meta}')
         try:
-            raw = _call_image(prompt)
+            raw = _call_image(prompt_built)
         except RuntimeError as e:
             print(f'  [image_gen] {e}', flush=True)
             if all(m in _dead for m in pick(IMAGE_MODEL_PREFS)):
-                break  # every image model has zero quota: retrying is pointless
+                break
             continue
         print(f'  [image_gen] raw image {raw.size}')
         im = _fit_9x16(raw)
-        px_ok, px_note = _pixel_qa(im)
-        v_ok, v = _vision_qa(im)
-        score = int(v.get('style_match', 5) or 5) + (3 if px_ok else 0) + (5 if v_ok else 0)
-        print(f'  [image_gen] QA pixel={px_ok} ({px_note}) vision={v_ok} {v}')
+        if movie:
+            v_ok, v = _movie_vision_qa(im)
+            score = int(v.get('style_match', 5) or 5) + (5 if v_ok else 0)
+            px_note = 'skipped (movie mode)'
+        else:
+            px_ok, px_note = _pixel_qa(im)
+            v_ok, v = _vision_qa(im)
+            score = int(v.get('style_match', 5) or 5) + (3 if px_ok else 0) + (5 if v_ok else 0)
+        print(f'  [image_gen] QA pixel={px_note} vision={v_ok} {v}')
+        meta = {'model': _model_cache.get('used'), **scene_meta, 'qa': v, 'pixel': px_note}
         if best is None or score > best[0]:
-            best = (score, im, {'model': _model_cache.get('used'), 'scene': scene, 'palette': pal, 'qa': v, 'pixel': px_note})
-        if px_ok and v_ok:
+            best = (score, im, meta)
+        if v_ok and (movie or px_ok):
             break
+
     if best is None:
         zq = _model_cache.get('zero_quota')
         if zq:

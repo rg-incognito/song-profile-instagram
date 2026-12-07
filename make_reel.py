@@ -215,46 +215,13 @@ def make_one(run_id, history, hint=None, post=False, keep_work=False, vision_qa=
         for l in segment['lines']:
             log(f"     {l['start']:6.2f}-{l['end']:6.2f}  {l['text']}")
 
-        # 4. image(s)
-        scenes_meta_path = run_dir / 'scenes.json'
-        img_paths = None   # None = single-image mode
-        cut_times = []
-        if movie:
-            # Movie mode: generate 3 scene images with crossfades
-            scenes_meta = load_json(scenes_meta_path, {})
-            cached_paths = scenes_meta.get('image_paths', [])
-            if cached_paths and all(Path(p).exists() for p in cached_paths):
-                img_paths = cached_paths
-                # restore movie dict for resume (auto-suggested films not in hardcoded list)
-                if not movie and scenes_meta.get('movie'):
-                    movie = scenes_meta['movie']
-                # Recalculate cut_times from the current segment (may have been empty/wrong in a prior run)
-                from image_gen import _scene_cut_times
-                cut_times = _scene_cut_times(segment, len(img_paths))
-                if cut_times:
-                    save_json(scenes_meta_path, {**scenes_meta, 'cut_times': cut_times})
-                    segment['scene_cuts'] = cut_times
-                    save_json(seg_path, segment)
-                log(f'  reuse {len(img_paths)} scene images (cuts={cut_times})')
-            else:
-                with Step(state, 'generate_scenes'):
-                    img_paths, cut_times = image_gen.generate_scenes(
-                        song, segment, run_dir, n=3, movie=movie
-                    )
-                save_json(scenes_meta_path, {
-                    'image_paths': img_paths,
-                    'cut_times': cut_times,
-                    'movie': movie,  # persist full dict for resume
-                })
-                segment['scene_cuts'] = cut_times
-                save_json(seg_path, segment)
+        # 4. image
+        img = run_dir / 'image.png'
+        if img.exists() and img.stat().st_size > 10_000:
+            log('  reuse image.png')
         else:
-            img = run_dir / 'image.png'
-            if img.exists() and img.stat().st_size > 10_000:
-                log('  reuse image.png')
-            else:
-                with Step(state, 'generate_image'):
-                    image_gen.generate_image(song, img)
+            with Step(state, 'generate_image'):
+                image_gen.generate_image(song, img, movie=movie if movie else None)
 
         # 5. render
         if segment_regenerated:
@@ -263,10 +230,7 @@ def make_one(run_id, history, hint=None, post=False, keep_work=False, vision_qa=
             log(f'  reuse {mp4.name}')
         else:
             with Step(state, 'render_video'):
-                if img_paths:
-                    render.render_video(img_paths, segment, str(mp4))
-                else:
-                    render.render_video(str(img), segment, str(mp4))
+                render.render_video(str(img), segment, str(mp4))
 
         # 6. caption
         if txt.exists() and txt.stat().st_size > 0:
