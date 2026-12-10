@@ -21,6 +21,16 @@ ROOT = Path(__file__).resolve().parent
 sys.path.insert(0, str(ROOT / 'src'))
 os.chdir(ROOT)  # segment audio paths are relative to the project root
 
+# Add winget ffmpeg/ffprobe to PATH if not already present
+import shutil as _sh
+if not _sh.which('ffmpeg') or not _sh.which('ffprobe'):
+    import glob as _gl
+    _candidates = _gl.glob(
+        r'C:\Users\*\AppData\Local\Microsoft\WinGet\Packages\Gyan.FFmpeg*\ffmpeg-*\bin'
+    )
+    if _candidates:
+        os.environ['PATH'] = _candidates[0] + os.pathsep + os.environ.get('PATH', '')
+
 HISTORY = ROOT / 'history.json'
 WORK = ROOT / 'work'
 OUTPUT = ROOT / 'output'

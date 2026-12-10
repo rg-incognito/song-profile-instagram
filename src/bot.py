@@ -27,6 +27,16 @@ from datetime import datetime
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+
+import shutil as _sh
+if not _sh.which('ffmpeg') or not _sh.which('ffprobe'):
+    import glob as _gl
+    _candidates = _gl.glob(
+        r'C:\Users\*\AppData\Local\Microsoft\WinGet\Packages\Gyan.FFmpeg*\ffmpeg-*\bin'
+    )
+    if _candidates:
+        os.environ['PATH'] = _candidates[0] + os.pathsep + os.environ.get('PATH', '')
+
 import telegram as tg  # noqa: E402  (loads .env)
 import moments  # noqa: E402
 import movies  # noqa: E402
