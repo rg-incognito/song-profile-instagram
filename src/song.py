@@ -188,6 +188,10 @@ def pick_song(history, hint=None, moment=None, source=None, rng=None):
     schema = ('Return ONLY JSON: {"title": str (song title as commonly written in Roman script), '
               '"artist": str (main singer(s)), "composer": str|null, "film": str|null (film/album, null for '
               'independent singles), "year": int|null, "mood": str (3-6 words), '
+              '"story": str (1-2 sentences: the specific narrative moment or emotional story beat this song '
+              'captures — what scene/situation it comes from, e.g. "The hero watches the girl he loves marry '
+              'someone else at her wedding, raw heartbreak and acceptance" for Channa Mereya, or '
+              '"Best friends road-tripping through Europe, feeling free and alive" for Ilahi), '
               '"is_indie": bool (independent / non-film release), '
               '"youtube_query": str (precise YouTube search for the OFFICIAL AUDIO or official lyric/full song '
               'upload of the ORIGINAL studio version, e.g. "Mere Naam Tu Zero Abhay Jodhpurkar Ajay-Atul official '
@@ -260,7 +264,8 @@ def pick_song(history, hint=None, moment=None, source=None, rng=None):
         moment = moments_mod.find(song.get('moment')) or moments_mod.pick(history, rng)
     out = {'title': song.get('title', hint or '').strip(), 'artist': (song.get('artist') or '').strip(),
            'film': song.get('film') or None, 'year': song.get('year') if isinstance(song.get('year'), int) else None,
-           'mood': song.get('mood') or 'romantic', 'youtube_query': (song.get('youtube_query') or '').strip(),
+           'mood': song.get('mood') or 'romantic', 'story': (song.get('story') or '').strip(),
+           'youtube_query': (song.get('youtube_query') or '').strip(),
            'moment': moment['key'], 'source': 'indie' if song.get('is_indie') else 'bollywood'}
     if song.get('composer'):
         out['composer'] = song['composer']

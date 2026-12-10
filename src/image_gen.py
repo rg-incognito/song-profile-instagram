@@ -209,11 +209,19 @@ def write_scene(song, seed_hint=None):
     poses = rng.sample(POSES, 4)
     palette_names = list(PALETTES)
     mo = _moment(song)
+    story = (song.get('story') or '').strip()
     if mo:
+        story_line = f'\nSong story context: {story}' if story else ''
         task = (f'The illustration MUST show this exact moment: "{mo["name"]}" - {mo["scene"]}\n'
                 'Keep that moment and its body language exactly; add concrete details (clothes, hair, small props '
-                'it needs, hand positions) so it reads instantly and feels true to this song. Small props are '
+                f'it needs, hand positions) so it reads instantly and feels true to this song.{story_line} Small props are '
                 'allowed only if the moment needs them; never draw background scenery.')
+    elif story:
+        task = (f'This song captures this specific moment: "{story}"\n'
+                f'The scene MUST reflect this narrative — the setting, clothes, body language, and atmosphere '
+                f'must visually tell this story. If it is a wedding, show bridal/groom attire and that setting. '
+                f'If it is heartbreak, show the ache in the body language. If it is carefree joy, show that energy. '
+                f'Pose ideas (adapt to the story): {poses}.')
     else:
         task = (f'Pick ONE intimate moment that fits this song\'s mood. Some ideas (you may use one or invent a '
                 f'similar one): {poses}.')
@@ -473,9 +481,11 @@ def write_movie_scenes(song, movie, n=3, seed_hint=None):
     rng = random.Random(seed_hint)
     locs = rng.sample(movie['locations'], min(n, len(movie['locations'])))
 
+    story = (song.get('story') or '').strip()
+    story_line = f'\nSONG STORY: {story}\nThe scenes must reflect this narrative — setting, body language and atmosphere should visually tell this story.' if story else ''
     prompt = (
         f'You art-direct {n} sequential illustration scenes for an Instagram lyric reel of '
-        f'"{song.get("title")}" by {song.get("artist")} from the film {movie["name"]}.\n\n'
+        f'"{song.get("title")}" by {song.get("artist")} from the film {movie["name"]}.{story_line}\n\n'
         f'HIM: {movie["he"]}\n'
         f'HER: {movie["she"]}\n\n'
         f'Arc the {n} scenes across the song — opening/establishing → intimate/emotional → closing/iconic. '
